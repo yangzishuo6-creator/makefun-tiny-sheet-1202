@@ -1,84 +1,60 @@
-const F=require('fs'),O='= <> < > <= >= & + - * / ^ % IF DATE YEAR MONTH DAY LEN LEFT RIGHT INDEX MATCH VLOOKUP SUM AVERAGE MIN MAX COUNT CONCAT'.split(' '),V='#VALUE!',C='#CIRC!',J=/^[A-Z]\d/,H=String.fromCharCode,A=s=>s=='TRUE'||s!='FALSE'&&(isNaN(s)?s:+s),T=x=>x===!!x?(''+x).toUpperCase():x?.toPrecision?''+ +x.toPrecision(15):x??'',E=x=>{throw x},S=(x,d)=>isFinite(x)?x:E(d?'#DIV/0!':'#NUM!')
-function P(s){
-let t=s.replaceAll('$','').match(/"[^"]*"|[A-Z][A-Z\d:]*|[\d.]+|[<>][=>]?|\S/g),i=1
-function p(m=1){
-let x=t[i++],l,j
-if(x=='(')x=p(),i++
-else if(x=='-')x=[8,'0',p(7)]
-else if(t[i]=='('){
-let a=[O.indexOf(x)]
-while(t[i++]!=')')a.push(p())
-x=a
+const f=require('fs'),C='#CIRC!',V='#VALUE!',J=JSON.stringify,E=x=>{throw x},S=(x,e='#NUM!')=>isFinite(x)?x:E(e),T=x=>x?.toPrecision?+x.toPrecision(15)+'':x===!!x?J(x).toUpperCase():x??'',K=x=>x.charCodeAt()+16*x.slice(1)
+function c(s){
+let a=[],p=x=>a.push(x)-1
+s=s.slice(1).replaceAll('$','').replace(/("[^"]*"|([A-Z]\d+)(?::([A-Z]\d+))?|[\d.]+|TRUE|FALSE)(%?)/g,(_,x,r,t,m)=>p((t?'['+K(r)+','+K(t)+']':r?'g('+K(r)+')':x[0]=='"'?x:x.toLowerCase())+(m?'/100':'')))
+function e(s){
+for(let r of [/[<>=]+/g,/&/g,/(?<=\d)[+-]/g,/[*/]/g,/\^/g]){
+let m=[...s.matchAll(r)].pop()
+if(m)return 'B('+e(s.slice(0,m.index))+','+e(s.slice(m.index+m[0].length))+','+J(m[0])+')'
 }
-while((l=+'1111112334456'[j=O.indexOf(t[i])])>=m){
-i++;x=l==6?[10,x,'100']:[j,x,p(l+1)]
+return s[0]=='-'?'-'+a[s.slice(1)]:a[s]
 }
-return x
+while(s.includes('('))s=s.replace(/([A-Z]*)\(([^()]*)\)/g,(_,n,x)=>{
+let a=x.split(',').map(e),j='JHn5cby]-TM,lrgw:'.indexOf(String.fromCharCode(parseInt(n,36)%89+34))
+return p(!n?a[0]:j==0?'('+a[0]+'==1?'+a[1]+':'+a[2]+')':j<0?'E("#NAME?")':'F('+j+','+a+')')
+})
+return e(s)
 }
-return p()
+function B(a,b,o){
+if(o=='&')return T(a)+T(b)
+if(/[<>=]/.test(o))return b?.toLowerCase?o=='<'||(a.toLowerCase()==b.toLowerCase())==(o=='='):eval('+a'+(o=='='?'==':o=='<>'?'!=':o)+'b')
+a=a?.at?.(-1)=='%'?a.slice(0,-1)/100:+a
+return S(o=='^'?a||b?a**b:NaN:eval('a'+o+'b'),isNaN(a)?V:o=='/'?'#DIV/0!':undefined)
 }
-function* Q(s){
-let [a,b=a]=s.split(':')
-for(let r=+a.slice(1);r<=b.slice(1);r++)for(let c=a.charCodeAt();c<=b.charCodeAt();)yield H(c++)+r
+function* Q([a,b]){
+for(let i=a;i<=b;i+=16)for(let j=i;j<=i+(b-a&15);)yield j++
 }
-for(let h of F.readdirSync('/input')){
-let f=[],v={},o='',p='/input/'+h+'/workbook.txt'
-if(!F.existsSync(p))continue
-for(let [,r,s] of F.readFileSync(p,'utf8').matchAll(/(\w+)\t(.*)/g)){
-v[r]=s[0]=='='?(f.push(r),s.endsWith(':'+r+')')?C:s):s[0]=="'"?s.slice(1):A(s)
-}
-function g(i,b){
+for(let id of f.readdirSync('/input')){
+let p='/input/'+id+'/workbook.txt',v={},r=[],o=''
+if(!f.existsSync(p))continue
+for(let [,i,s] of f.readFileSync(p,'utf8').matchAll(/(\w+)\t(.*)/g))v[K(i)]=s[0]=='='?(r.push(i),s.endsWith(':'+i+')')?C:s):s[0]=="'"?s.slice(1):s=='TRUE'||s!='FALSE'&&(+s||s)
+function g(i,k){
 let x=v[i]
-if(x?.[0]=='=')try{v[i]=C;x=v[i]=e(P(x))??0}catch(y){x=v[i]=y}
-return x?.[0]=='#'?b?x:E(x):b==2?x===!!x?T(x):JSON.stringify(x):x??null
+if(x?.[0]=='=')try{v[i]=C;x=v[i]=eval(c(x))??0}catch(y){x=v[i]=y}
+return x?.[0]=='#'?k?x:E(x):k==2?x===!!x?T(x):J(x):x??null
 }
-function e(x){
-if(!x.pop)return x[0]=='"'?x.slice(1,-1):J.test(x)?g(x):A(x)
-let [j,a,b,c,d]=x
-if(j<0)throw '#NAME?'
-let y=j<24&&e(a)
-if(j<13){
-let z=e(b)
-if(j==6)return T(y)+T(z)
-if(j<6){
-if(z?.toLowerCase){
-if(!y.toLowerCase)return true
-y=y.toLowerCase();z=z.toLowerCase()
+function F(j,...x){
+let [a,b,c,d]=x
+if(j==1)return S(a<1900?NaN:Date.UTC(a,b-1,c)/864e5+25569)
+if(j<8){
+if(j<5)return +new Date((a-25569)*864e5).toJSON().split(/\D/)[j-2]
+a=T(a)
+return j==5?a.length:j==6?a.slice(0,b):a.slice(-(b??1))
 }
-return !!('251436'[j]&(y<z?1:y>z?4:2))
+if(j<11){
+let i=j==8,[l,h]=i?a:b,w=h-l,k=(c||1)-1,r=i?b-1:w>>4
+if(k>(w&15)||r>w>>4)throw '#REF!'
+if(!i)for(;r>=0;r--){
+let z=v[81+16*r]
+if(c==0||d===false?z===a:z<=a)break
 }
-if(isNaN(y=y?.at?.(-1)=='%'?y.slice(0,-1)/100:+y))throw V
-return S(j==11&&!y&&!z?NaN:eval('y'+(j==11?'**':O[j])+'z'),j==10)
+return r<0?E(i?V:'#N/A'):j==9?r+1:g(l+16*r+k)
 }
-if(j==13)return e(y==1?b:c)
-if(j==14)return S(y<1900?NaN:Date.UTC(y,b-1,c)/864e5+25569)
-if(j<18)return +new Date((y-25569)*864e5).toJSON().split(/\D/)[j-15]
-if(j<21){
-y=T(y)
-return j==18?y.length:j==19?y.slice(0,b):y.slice(-(b??1))
+let z=x.flatMap(y=>y?.pop?[...Q(y)].map(i=>g(i,j==15)).filter(t=>j==16||typeof t=='number'):[j==16?y:+y])
+return j==16?z.map(T).join(''):j==15?z.filter(isFinite).length:j>12?Math[j==13?'min':'max'](...z):S(z.reduce((a,b)=>a+b,0)/(j==12?z.length:1))
 }
-if(j<24){
-let ix=j==21,[l,h]=(ix?a:b).split(':'),r=ix?e(b):0,k=l.charCodeAt()+(+c||1)-1
-if(k>h.charCodeAt()||r>h.slice(1))throw '#REF!'
-if(!ix)for(r=+h.slice(1);r;r--){
-let z=g('A'+r)
-if(c==0||d<'T'?z===y:z<=y)break
-}
-return r?j==22?r:g(H(k)+r):E(ix?V:'#N/A')
-}
-let z=[]
-for(let a of x.slice(1)){
-let r=J.test(a)
-for(let i of r?Q(a):[a]){
-let y=r?g(i,j==28):e(i)
-if(j==29)z.push(T(y))
-else if(r?typeof y=='number':!isNaN(y))z.push(+y)
-}
-}
-return j==29?z.join(''):j==28?z.length:j>25?Math[j==26?'min':'max'](...z):S(z.reduce((a,b)=>a+b,0)/(j==25?z.length:1))
-}
-for(let i of f)o+=i+'\t'+g(i,2)+'\n'
-p='/output/'+h
-F.mkdirSync(p,{recursive:true})
-F.writeFileSync(p+'/values.txt',o)
+for(let i of r)o+=i+'\t'+g(K(i),2)+'\n'
+p='/output/'+id
+f.mkdirSync(p,{recursive:true})
+f.writeFileSync(p+'/values.txt',o)
 }
